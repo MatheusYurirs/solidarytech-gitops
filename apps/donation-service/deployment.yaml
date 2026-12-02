@@ -43,7 +43,7 @@ spec:
       containers:
         - name: donation-service
           # Tag = SHA do commit. Atualizada pelo CI do repo solidarytech (nunca "latest").
-          image: ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/solidarytech/donation-service:bootstrap
+          image: 777704497301.dkr.ecr.us-east-1.amazonaws.com/solidarytech/donation-service:328f857c2d31c42f53495c689510512b0ae028e1
           ports:
             - name: http
               containerPort: 8082
