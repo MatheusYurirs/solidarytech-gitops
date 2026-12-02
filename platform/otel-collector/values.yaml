@@ -63,8 +63,8 @@ config:
   exporters:
     prometheus:
       endpoint: ${env:MY_POD_IP}:8889
-      resource_to_telemetry_conversion:
-        enabled: true
+      # Sem resource_to_telemetry_conversion (removido no collector 0.166): o spanmetrics
+      # já coloca service_name em cada série, que é o que os dashboards e SLOs usam.
     otlphttp/loki:
       endpoint: http://loki.observability.svc.cluster.local:3100/otlp
     otlphttp/newrelic:

@@ -26,7 +26,7 @@ data:
             "label": "Serviço",
             "type": "query",
             "datasource": { "type": "prometheus", "uid": "prometheus" },
-            "query": { "query": "label_values(traces_span_metrics_calls_total{service_namespace=\"solidarytech\"}, service_name)", "refId": "q" },
+            "query": { "query": "label_values(traces_span_metrics_calls_total{span_kind=\"SPAN_KIND_SERVER\"}, service_name)", "refId": "q" },
             "includeAll": true,
             "multi": true,
             "allValue": ".*",
