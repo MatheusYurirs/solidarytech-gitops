@@ -16,13 +16,14 @@ persistence:
 service:
   type: ClusterIP
 
+# Grafana 13 foi OOMKilled com 256Mi na inicialização ai aumentei
 resources:
   requests:
     cpu: 50m
-    memory: 128Mi
-  limits:
-    cpu: 300m
     memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
 
 datasources:
   datasources.yaml:
