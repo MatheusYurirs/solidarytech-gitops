@@ -1,0 +1,60 @@
+# OTel Collector em DaemonSet: lê os logs (stdout/stderr) dos pods direto do nó e envia ao Loki.
+# Os apps não precisam mudar nada para ter logs centralizados.
+fullnameOverride: otel-logs
+mode: daemonset
+
+image:
+  repository: otel/opentelemetry-collector-contrib
+
+presets:
+  logsCollection:
+    enabled: true            # filelog em /var/log/pods + parser do formato do containerd
+    includeCollectorLogs: false
+
+config:
+  receivers:
+    filelog:
+      # Só os namespaces que interessam (economiza CPU/memória e armazenamento do Loki).
+      include:
+        - /var/log/pods/solidarytech_*/*/*.log
+        - /var/log/pods/ingress-nginx_*/*/*.log
+  processors:
+    memory_limiter:
+      check_interval: 1s
+      limit_percentage: 80
+      spike_limit_percentage: 20
+    batch: {}
+  exporters:
+    otlphttp/loki:
+      endpoint: http://loki.observability.svc.cluster.local:3100/otlp
+  service:
+    pipelines:
+      logs:
+        receivers: [filelog]
+        processors: [memory_limiter, batch]
+        exporters: [otlphttp/loki]
+      # Desliga os pipelines padrão do chart que não usamos aqui.
+      traces: null
+      metrics: null
+
+ports:
+  otlp:
+    enabled: false
+  otlp-http:
+    enabled: false
+  jaeger-compact:
+    enabled: false
+  jaeger-thrift:
+    enabled: false
+  jaeger-grpc:
+    enabled: false
+  zipkin:
+    enabled: false
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi

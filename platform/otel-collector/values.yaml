@@ -1,0 +1,117 @@
+# OTel Collector "gateway" (chart open-telemetry/opentelemetry-collector).
+# Os 3 serviços enviam traces via OTLP/HTTP para otel-collector.observability:4318.
+#   traces  -> New Relic (APM, Distributed Tracing, Service Map)
+#           -> spanmetrics -> Prometheus (Golden Metrics: taxa, erros e latência, base dos SLOs)
+#   logs    -> Loki  (OTLP vindo dos apps, se/quando exportarem logs)
+#   metrics -> Prometheus (exporter em :8889, raspado pelo Prometheus)
+fullnameOverride: otel-collector
+mode: deployment
+replicaCount: 1
+
+image:
+  repository: otel/opentelemetry-collector-contrib
+
+# License key do New Relic: Secret "newrelic-license" criado pelo scripts/k8s-bootstrap.sh
+# do repo solidarytech (nunca no Git). optional=true: sem a key, métricas e logs locais
+# continuam funcionando; só a exportação para o New Relic falha.
+extraEnvs:
+  - name: NEW_RELIC_LICENSE_KEY
+    valueFrom:
+      secretKeyRef:
+        name: newrelic-license
+        key: license-key
+        optional: true
+
+config:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: ${env:MY_POD_IP}:4317
+        http:
+          endpoint: ${env:MY_POD_IP}:4318
+
+  processors:
+    memory_limiter:
+      check_interval: 1s
+      limit_percentage: 80
+      spike_limit_percentage: 20
+    batch: {}
+    # Garante o atributo de ambiente em tudo que vai para o New Relic.
+    resource/env:
+      attributes:
+        - key: deployment.environment
+          value: production
+          action: upsert
+
+  connectors:
+    # Gera as Golden Metrics a partir dos spans (RED: Rate, Errors, Duration).
+    # Métricas: traces_span_metrics_calls_total e traces_span_metrics_duration_milliseconds_bucket
+    spanmetrics:
+      namespace: traces.span.metrics
+      histogram:
+        explicit:
+          # Buckets alinhados aos limites de latência dos SLOs (Etapa 5).
+          buckets: [5ms, 10ms, 25ms, 50ms, 100ms, 200ms, 300ms, 500ms, 1s, 2s, 5s]
+      dimensions:
+        - name: http.request.method
+        - name: http.response.status_code
+        - name: http.route
+      exclude_dimensions: [status.code]
+      metrics_flush_interval: 15s
+
+  exporters:
+    prometheus:
+      endpoint: ${env:MY_POD_IP}:8889
+      resource_to_telemetry_conversion:
+        enabled: true
+    otlphttp/loki:
+      endpoint: http://loki.observability.svc.cluster.local:3100/otlp
+    otlphttp/newrelic:
+      # Conta US (one.newrelic.com). Conta EU usaria https://otlp.eu01.nr-data.net
+      endpoint: https://otlp.nr-data.net
+      headers:
+        api-key: ${env:NEW_RELIC_LICENSE_KEY}
+      compression: gzip
+
+  service:
+    pipelines:
+      traces:
+        receivers: [otlp]
+        processors: [memory_limiter, resource/env, batch]
+        exporters: [spanmetrics, otlphttp/newrelic]
+      metrics:
+        receivers: [otlp, spanmetrics]
+        processors: [memory_limiter, batch]
+        exporters: [prometheus]
+      logs:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [otlphttp/loki]
+
+ports:
+  otlp:
+    enabled: true
+  otlp-http:
+    enabled: true
+  jaeger-compact:
+    enabled: false
+  jaeger-thrift:
+    enabled: false
+  jaeger-grpc:
+    enabled: false
+  zipkin:
+    enabled: false
+  prom-exporter:
+    enabled: true
+    containerPort: 8889
+    servicePort: 8889
+    protocol: TCP
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 300m
+    memory: 256Mi

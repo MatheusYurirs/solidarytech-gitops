@@ -1,0 +1,33 @@
+# Hot path: escala horizontalmente nos picos (ex.: aparição em rede nacional).
+# Requer o metrics-server (instalado pelo ArgoCD em argocd/apps/metrics-server.yaml).
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: donation-service
+  namespace: solidarytech
+  labels:
+    app.kubernetes.io/name: donation-service
+    app.kubernetes.io/part-of: solidarytech
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: donation-service
+  minReplicas: 2          # nunca um único pod no caminho crítico
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0      # sobe rápido no pico
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 30
+    scaleDown:
+      stabilizationWindowSeconds: 300    # desce devagar para não oscilar

@@ -1,0 +1,57 @@
+# Grafana (chart grafana-community/grafana).
+# Senha do admin: Secret "grafana-admin" criado pelo scripts/k8s-bootstrap.sh (nunca no Git).
+# Dashboards como código: ConfigMaps com label grafana_dashboard=1 em platform/observability/manifests,
+# carregados pelo sidecar.
+# Acesso: kubectl -n observability port-forward svc/grafana 3000:80 (sem LoadBalancer extra = FinOps)
+fullnameOverride: grafana
+
+admin:
+  existingSecret: grafana-admin
+  userKey: admin-user
+  passwordKey: admin-password
+
+persistence:
+  enabled: false
+
+service:
+  type: ClusterIP
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 300m
+    memory: 256Mi
+
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        uid: prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus-server.observability.svc.cluster.local
+        isDefault: true
+      - name: Loki
+        uid: loki
+        type: loki
+        access: proxy
+        url: http://loki.observability.svc.cluster.local:3100
+
+sidecar:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+  dashboards:
+    enabled: true
+    label: grafana_dashboard
+    labelValue: "1"
+    folderAnnotation: grafana_folder
+    provider:
+      foldersFromFilesStructure: true

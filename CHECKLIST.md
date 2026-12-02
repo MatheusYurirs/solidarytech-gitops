@@ -5,8 +5,12 @@ O código, o Terraform e os pipelines estão no repo `solidarytech`.
 
 Estrutura:
 ```
-apps/            manifestos de cada serviço (donation, ngo, volunteer)
-argocd/          Applications do ArgoCD
+apps/
+  common/        Namespace e Ingress
+  <serviço>/     Deployment, Service, ConfigMap (+ HPA/PDB, migração do banco)
+argocd/
+  root.yaml      app-of-apps (único manifesto aplicado à mão, pelo bootstrap)
+  apps/          uma Application por componente
 platform/
   observability/ Prometheus, Loki, Grafana (Helm values e dashboards)
   otel-collector/ OTel Collector
@@ -16,19 +20,25 @@ platform/
 
 ## ✅ Feito
 - [x] Esqueleto de pastas criado
-- [ ] (nada mais ainda: tudo abaixo está pendente)
+
+**Etapa 3 — Manifestos (validados com `helm lint`/`helm template`; ainda não aplicados em cluster)**
+- [x] `apps/<serviço>/`: Deployment, Service e ConfigMap; o Secret `<serviço>-env` é criado pelo `scripts/k8s-bootstrap.sh` do repo `solidarytech` a partir dos outputs do Terraform (sem senha no Git)
+  - `requests` e `limits` em todos os containers (inclusive Jobs)
+  - startup/readiness/liveness em `/health`, portas 8081 (ngo), 8082 (donation), 8083 (volunteer)
+  - Pod Security `restricted`: não-root, rootfs read-only, sem capabilities, seccomp
+  - Labels FinOps (`project`, `cost-center`) no namespace e nos pods
+- [x] Migração do schema (Job `db-migration` como hook do ArgoCD, SQL idempotente) para ngo e donation
+- [x] `apps/common/`: Namespace e Ingress (`/ngos`, `/donations`, `/volunteers`)
+- [x] `donation-service`: HPA (2 a 6 pods, CPU 70%) e PDB (mínimo 1)
+- [x] `argocd/root.yaml` (app-of-apps) → `argocd/apps/`: ingress-nginx 4.15.1 (NLB com tags FinOps), metrics-server 3.14.0, common e os 3 serviços, com sync automático, prune e selfHeal
 
 ## 🔲 Falta
 
-**Etapa 3 — Deploy via GitOps (PDF p.3)**
-- [ ] `apps/<serviço>/`: Deployment, Service, ConfigMap e Secret (via script, sem senha no Git)
-  - **Sempre com `requests` e `limits`**
-  - Probes em `/health`, porta 8081 (ngo), 8082 (donation), 8083 (volunteer)
-- [ ] Ingress com as rotas dos 3 serviços (Nginx Ingress)
-- [ ] HPA ao menos para o `donation-service` (hot path)
-- [ ] `argocd/`: Application (ou app-of-apps) com sync automático para os 3 serviços
-- [ ] Instalar o ArgoCD no cluster e ver os 3 serviços "Synced / Healthy"
-- [ ] Validar que o CI do repo `solidarytech` consegue atualizar a tag da imagem nos Deployments (formato fácil de alterar via `sed`/`yq`)
+**Etapa 3 — Validar no cluster (depende do apply)**
+- [ ] Merge de `develop` → `main` (o ArgoCD e o CI usam `main`)
+- [ ] `bash scripts/k8s-bootstrap.sh primary` (repo solidarytech) e ver as 7 Applications "Synced / Healthy" (print)
+- [ ] Primeiro CI com `ENABLE_DEPLOY=true` troca `ACCOUNT_ID...:bootstrap` pela imagem real (até lá, ImagePullBackOff)
+- [ ] Testar pelo NLB: `curl http://<nlb>/ngos`, `POST /donations`, `GET /volunteers/1`
 
 **Etapa 4 — Observabilidade (PDF p.3–4)**
 - [ ] `platform/observability/`: Helm values de Prometheus, Loki e Grafana (base: `entregues-fase-4/togglemaster-gitops/observability`)
@@ -46,7 +56,8 @@ platform/
 
 **Etapa 8 — DR (PDF p.5), opcional**
 - [ ] `platform/velero/`: Velero com backup agendado para bucket S3 (a opção B, standby no Terraform, já cobre o requisito)
-- [ ] O standby deve usar este mesmo repo: apontar o ArgoCD do cluster de us-west-2 para ele
+- [ ] O standby deve usar este mesmo repo: apontar o ArgoCD do cluster de us-west-2 para ele (`k8s-bootstrap.sh standby` já cria os Secrets com os endpoints da região)
+- [ ] As imagens apontam para o ECR de us-east-1: no failover real, trocar o registry para a réplica de us-west-2 (ex.: overlay Kustomize do standby)
 
 ## Regras
 1. Nada de `kubectl apply` manual: só mudanças via commit neste repo.

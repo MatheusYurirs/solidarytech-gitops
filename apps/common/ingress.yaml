@@ -1,0 +1,35 @@
+# Entrada única (NLB do ingress-nginx) para os 3 serviços.
+# As rotas batem direto com as rotas das APIs, então não precisa de rewrite.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: solidarytech
+  namespace: solidarytech
+  labels:
+    app.kubernetes.io/part-of: solidarytech
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /ngos
+            pathType: Prefix
+            backend:
+              service:
+                name: ngo-service
+                port:
+                  number: 8081
+          - path: /donations
+            pathType: Prefix
+            backend:
+              service:
+                name: donation-service
+                port:
+                  number: 8082
+          - path: /volunteers
+            pathType: Prefix
+            backend:
+              service:
+                name: volunteer-service
+                port:
+                  number: 8083

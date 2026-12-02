@@ -1,0 +1,13 @@
+# Namespace das aplicações. Labels de FinOps permitem agrupar custo por centro de custo
+# (Kubecost/OpenCost e dashboards do Grafana usam essas labels).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: solidarytech
+  labels:
+    project: solidarytech
+    environment: production
+    cost-center: ngo-core
+    # Pod Security Standards: bloqueia pods privilegiados/root no namespace.
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest

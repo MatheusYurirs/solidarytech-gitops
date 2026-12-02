@@ -1,0 +1,16 @@
+# Configuração não sensível e igual em qualquer região.
+# Valores por ambiente (DATABASE_URL, fila, tabela, região) vêm do Secret donation-service-env,
+# criado pelo script scripts/k8s-bootstrap.sh do repo solidarytech (nunca no Git).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: donation-service-config
+  namespace: solidarytech
+  labels:
+    app.kubernetes.io/name: donation-service
+    app.kubernetes.io/part-of: solidarytech
+data:
+  PORT: "8082"
+  OTEL_SERVICE_NAME: donation-service
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability.svc.cluster.local:4318
+  OTEL_RESOURCE_ATTRIBUTES: service.namespace=solidarytech,deployment.environment=production

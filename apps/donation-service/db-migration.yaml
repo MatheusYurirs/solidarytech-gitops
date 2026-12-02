@@ -1,0 +1,82 @@
+# Schema do banco (RDS nasce vazio). Roda a cada sync do ArgoCD, antes do Deployment
+# (sync-wave -1). O SQL é idempotente, então pode rodar quantas vezes for preciso.
+# Fonte: donation-service/db/init.sql do repo solidarytech.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: donation-service-schema
+  namespace: solidarytech
+  labels:
+    app.kubernetes.io/name: donation-service
+    app.kubernetes.io/part-of: solidarytech
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+data:
+  init.sql: |
+    CREATE TABLE IF NOT EXISTS donations (
+        id SERIAL PRIMARY KEY,
+        ngo_id INT NOT NULL,
+        amount NUMERIC(10, 2) NOT NULL,
+        donor_name VARCHAR(100) NOT NULL,
+        status VARCHAR(20) NOT NULL,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    );
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: donation-service-db-migration
+  namespace: solidarytech
+  labels:
+    app.kubernetes.io/name: donation-service-db-migration
+    app.kubernetes.io/part-of: solidarytech
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: donation-service-db-migration
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70        # usuário "postgres" da imagem alpine
+        runAsGroup: 70
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: postgres:16.10-alpine
+          command: ["sh", "-c", 'psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f /sql/init.sql']
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: donation-service-env
+                  key: DATABASE_URL
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: sql
+              mountPath: /sql
+              readOnly: true
+      volumes:
+        - name: sql
+          configMap:
+            name: donation-service-schema

@@ -1,0 +1,65 @@
+# Prometheus (chart prometheus-community/prometheus). Mantém os scrape jobs padrão do chart
+# (cAdvisor, kubelet, pods/serviços com annotation prometheus.io/scrape) e acrescenta o OTel.
+#   - cAdvisor            -> CPU/memória por container (base do rightsizing, Etapa 6)
+#   - kube-state-metrics  -> requests/limits, réplicas do HPA, restarts
+#   - node-exporter       -> recursos dos nós
+#   - otel-collector:8889 -> Golden Metrics dos serviços (spanmetrics)
+server:
+  retention: 3d
+  # AWS Academy: sem EBS CSI driver, sem PVC. Os dados se perdem se o pod for recriado.
+  persistentVolume:
+    enabled: false
+  emptyDir:
+    sizeLimit: 4Gi
+  global:
+    scrape_interval: 15s
+    evaluation_interval: 15s
+  resources:
+    requests:
+      cpu: 150m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+extraScrapeConfigs: |
+  - job_name: otel-collector
+    static_configs:
+      - targets: ["otel-collector.observability.svc.cluster.local:8889"]
+
+# Regras de alerta e Alertmanager entram na Etapa 5 (platform/alerting).
+alertmanager:
+  enabled: false
+
+prometheus-pushgateway:
+  enabled: false
+
+kube-state-metrics:
+  enabled: true
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+
+prometheus-node-exporter:
+  enabled: true
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
+
+configmapReload:
+  prometheus:
+    resources:
+      requests:
+        cpu: 5m
+        memory: 16Mi
+      limits:
+        cpu: 50m
+        memory: 32Mi

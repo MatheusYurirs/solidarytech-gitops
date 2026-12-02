@@ -1,0 +1,22 @@
+# App-of-apps: é o ÚNICO manifesto aplicado à mão (pelo scripts/k8s-bootstrap.sh do repo
+# solidarytech). Daí em diante tudo vem do Git: cada arquivo em argocd/apps/ vira uma Application.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: solidarytech-root
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/MatheusYurirs/solidarytech-gitops.git
+    targetRevision: develop
+    path: argocd/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
