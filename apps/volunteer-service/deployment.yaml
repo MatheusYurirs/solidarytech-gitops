@@ -43,7 +43,7 @@ spec:
       containers:
         - name: volunteer-service
           # Tag = SHA do commit. Atualizada pelo CI do repo solidarytech (nunca "latest").
-          image: ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/solidarytech/volunteer-service:bootstrap
+          image: 777704497301.dkr.ecr.us-east-1.amazonaws.com/solidarytech/volunteer-service:268324154833c51693146ff87d95eeab5d47bbbd
           ports:
             - name: http
               containerPort: 8083
@@ -85,7 +85,7 @@ spec:
               drop: ["ALL"]
           volumeMounts:
             - name: tmp
-              mountPath: /tmp   # gunicorn grava o heartbeat dos workers aqui
+              mountPath: /tmp # gunicorn grava o heartbeat dos workers aqui
       volumes:
         - name: tmp
           emptyDir:
