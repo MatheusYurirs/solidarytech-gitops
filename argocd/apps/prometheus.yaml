@@ -17,6 +17,7 @@ spec:
       helm:
         valueFiles:
           - $values/platform/observability/prometheus-values.yaml
+          - $values/platform/alerting/slo-rules.yaml
     - repoURL: https://github.com/MatheusYurirs/solidarytech-gitops.git
       targetRevision: develop
       ref: values

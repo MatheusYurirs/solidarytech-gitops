@@ -32,23 +32,27 @@ platform/
 - [x] `donation-service`: HPA (2 a 6 pods, CPU 70%) e PDB (mínimo 1)
 - [x] `argocd/root.yaml` (app-of-apps) → `argocd/apps/`: ingress-nginx 4.15.1 (NLB com tags FinOps), metrics-server 3.14.0, common e os 3 serviços, com sync automático, prune e selfHeal
 
+**Etapa 4 — Observabilidade**
+- [x] `platform/observability/`: Prometheus, Loki e Grafana (Helm values) e dashboard geral como código
+- [x] `platform/otel-collector/`: OTLP → traces no New Relic, spanmetrics (RED) no Prometheus, logs no Loki
+- [x] Applications do ArgoCD para cada componente
+
+**Etapa 5 — SRE**
+- [x] `platform/alerting/slo-rules.yaml`: recording rules dos SLIs (janelas 5m a 3d) e 4 alertas de burn rate (multi-janela)
+- [x] `platform/observability/manifests/dashboard-slo.yaml`: dashboard exclusivo de SLO e Error Budget do `donation-service`
+- [x] Definições formais (SLI, SLO, SLA e MTTR) em `solidarytech/docs/sre/README.md`
+
 ## 🔲 Falta
 
 **Etapa 3 — Validar no cluster (depende do apply)**
-- [ ] Merge de `develop` → `main` (o ArgoCD e o CI usam `main`)
+- [ ] Antes da gravação final: merge `develop` → `main` nos dois repos e trocar o `targetRevision` das Applications para `main` (hoje o ArgoCD e o CI usam `develop`)
 - [ ] `bash scripts/k8s-bootstrap.sh primary` (repo solidarytech) e ver as 7 Applications "Synced / Healthy" (print)
 - [ ] Primeiro CI com `ENABLE_DEPLOY=true` troca `ACCOUNT_ID...:bootstrap` pela imagem real (até lá, ImagePullBackOff)
 - [ ] Testar pelo NLB: `curl http://<nlb>/ngos`, `POST /donations`, `GET /volunteers/1`
 
-**Etapa 4 — Observabilidade (PDF p.3–4)**
-- [ ] `platform/observability/`: Helm values de Prometheus, Loki e Grafana (base: `entregues-fase-4/togglemaster-gitops/observability`)
-- [ ] `platform/otel-collector/`: Collector recebendo OTLP e roteando métricas para o Prometheus, logs para o Loki e traces para o New Relic
-- [ ] Applications do ArgoCD para cada componente acima
-- [ ] Dashboard geral no Grafana (recursos do cluster, requisições, logs)
-
-**Etapa 5 — SRE (PDF p.4)**
-- [ ] Dashboard Grafana só de SLO e Error Budget do `donation-service` (como código, em JSON/ConfigMap)
-- [ ] `platform/alerting/`: alertas de taxa de erro e latência ligados aos SLOs
+**Etapa 5 — SRE: validar no cluster**
+- [ ] Teste de carga no `POST /donations` e print do dashboard de SLO com dados reais
+- [ ] Falha controlada e print do alerta em `pending`/`firing`
 
 **Etapa 6 — FinOps (PDF p.4)**
 - [ ] Rightsizing: olhar o consumo real de CPU e memória no Prometheus e ajustar `requests` e `limits` de cada serviço
