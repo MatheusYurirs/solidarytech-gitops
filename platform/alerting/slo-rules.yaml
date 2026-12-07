@@ -1,0 +1,167 @@
+# Regras de SLO do donation-service (Etapa 5, SRE). Arquivo de values do chart
+# prometheus-community/prometheus, carregado pela Application "prometheus" junto com
+# platform/observability/prometheus-values.yaml.
+#
+# Fonte das métricas: spanmetrics do OTel Collector (traces dos POST /donations).
+# SLOs (documentados em solidarytech/docs/sre/README.md), período de 30 dias:
+#   Disponibilidade: 99,5% dos POST /donations sem 5xx      -> error budget 0,5%
+#   Latência:        95% dos POST /donations em até 300 ms  -> error budget 5%
+#
+# Alertas multi-janela e multi-burn-rate (Google SRE Workbook, cap. 5):
+#   critical: queima 14,4x (1h e 5m)  -> consome 2% do budget mensal em 1h
+#   warning:  queima 6x    (6h e 30m) -> consome 5% do budget mensal em 6h
+# A janela curta confirma que o problema ainda está acontecendo (evita alerta de algo já resolvido).
+serverFiles:
+  recording_rules.yml:
+    groups:
+    - name: slo-donation-service
+      interval: 30s
+      rules:
+      - record: donation:slo_objective:availability
+        expr: vector(0.995)
+      - record: donation:slo_objective:latency
+        expr: vector(0.95)
+      - record: donation:slo_requests:rate5m
+        expr: sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[5m]))
+      - record: donation:slo_error_ratio:rate5m
+        expr: |-
+          (sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST", http_response_status_code=~"5.."}[5m])) or vector(0))
+          /
+          sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[5m]))
+      - record: donation:slo_latency_slow_ratio:rate5m
+        expr: |-
+          1 - (
+            sum(rate(traces_span_metrics_duration_milliseconds_bucket{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST", le="300"}[5m]))
+            /
+            sum(rate(traces_span_metrics_duration_milliseconds_count{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[5m]))
+          )
+      - record: donation:slo_requests:rate30m
+        expr: sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[30m]))
+      - record: donation:slo_error_ratio:rate30m
+        expr: |-
+          (sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST", http_response_status_code=~"5.."}[30m])) or vector(0))
+          /
+          sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[30m]))
+      - record: donation:slo_latency_slow_ratio:rate30m
+        expr: |-
+          1 - (
+            sum(rate(traces_span_metrics_duration_milliseconds_bucket{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST", le="300"}[30m]))
+            /
+            sum(rate(traces_span_metrics_duration_milliseconds_count{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[30m]))
+          )
+      - record: donation:slo_requests:rate1h
+        expr: sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[1h]))
+      - record: donation:slo_error_ratio:rate1h
+        expr: |-
+          (sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST", http_response_status_code=~"5.."}[1h])) or vector(0))
+          /
+          sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[1h]))
+      - record: donation:slo_latency_slow_ratio:rate1h
+        expr: |-
+          1 - (
+            sum(rate(traces_span_metrics_duration_milliseconds_bucket{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST", le="300"}[1h]))
+            /
+            sum(rate(traces_span_metrics_duration_milliseconds_count{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[1h]))
+          )
+      - record: donation:slo_requests:rate6h
+        expr: sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[6h]))
+      - record: donation:slo_error_ratio:rate6h
+        expr: |-
+          (sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST", http_response_status_code=~"5.."}[6h])) or vector(0))
+          /
+          sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[6h]))
+      - record: donation:slo_latency_slow_ratio:rate6h
+        expr: |-
+          1 - (
+            sum(rate(traces_span_metrics_duration_milliseconds_bucket{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST", le="300"}[6h]))
+            /
+            sum(rate(traces_span_metrics_duration_milliseconds_count{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[6h]))
+          )
+      - record: donation:slo_requests:rate1d
+        expr: sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[1d]))
+      - record: donation:slo_error_ratio:rate1d
+        expr: |-
+          (sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST", http_response_status_code=~"5.."}[1d])) or vector(0))
+          /
+          sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[1d]))
+      - record: donation:slo_latency_slow_ratio:rate1d
+        expr: |-
+          1 - (
+            sum(rate(traces_span_metrics_duration_milliseconds_bucket{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST", le="300"}[1d]))
+            /
+            sum(rate(traces_span_metrics_duration_milliseconds_count{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[1d]))
+          )
+      - record: donation:slo_requests:rate3d
+        expr: sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[3d]))
+      - record: donation:slo_error_ratio:rate3d
+        expr: |-
+          (sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST", http_response_status_code=~"5.."}[3d])) or vector(0))
+          /
+          sum(rate(traces_span_metrics_calls_total{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[3d]))
+      - record: donation:slo_latency_slow_ratio:rate3d
+        expr: |-
+          1 - (
+            sum(rate(traces_span_metrics_duration_milliseconds_bucket{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST", le="300"}[3d]))
+            /
+            sum(rate(traces_span_metrics_duration_milliseconds_count{service_name="donation-service", span_kind="SPAN_KIND_SERVER", http_request_method="POST"}[3d]))
+          )
+  alerting_rules.yml:
+    groups:
+    - name: slo-donation-service-burn-rate
+      rules:
+      - alert: DonationAvailabilityBurnRateFast
+        expr: |-
+          donation:slo_error_ratio:rate1h > 0.072
+          and
+          donation:slo_error_ratio:rate5m > 0.072
+        for: 2m
+        labels:
+          severity: critical
+          service: donation-service
+          slo: availability
+        annotations:
+          summary: 'donation-service: error budget de disponibilidade queimando 14,4x acima do sustentável'
+          description: 'Janela de 1h: {{ $value | humanizePercentage }} das doações fora do SLO (limite 7,2%). Neste ritmo o error budget de 30 dias acaba em 2,1 dias.'
+          runbook: https://github.com/MatheusYurirs/solidarytech/blob/develop/docs/sre/README.md#5-alertas-e-resposta
+      - alert: DonationAvailabilityBurnRateSlow
+        expr: |-
+          donation:slo_error_ratio:rate6h > 0.03
+          and
+          donation:slo_error_ratio:rate30m > 0.03
+        for: 15m
+        labels:
+          severity: warning
+          service: donation-service
+          slo: availability
+        annotations:
+          summary: 'donation-service: error budget de disponibilidade queimando 6x acima do sustentável'
+          description: 'Janela de 6h: {{ $value | humanizePercentage }} das doações fora do SLO (limite 3%). Neste ritmo o error budget de 30 dias acaba em 5 dias.'
+          runbook: https://github.com/MatheusYurirs/solidarytech/blob/develop/docs/sre/README.md#5-alertas-e-resposta
+      - alert: DonationLatencyBurnRateFast
+        expr: |-
+          donation:slo_latency_slow_ratio:rate1h > 0.72
+          and
+          donation:slo_latency_slow_ratio:rate5m > 0.72
+        for: 2m
+        labels:
+          severity: critical
+          service: donation-service
+          slo: latency
+        annotations:
+          summary: 'donation-service: error budget de latência queimando 14,4x acima do sustentável'
+          description: 'Janela de 1h: {{ $value | humanizePercentage }} das doações fora do SLO (limite 72%). Neste ritmo o error budget de 30 dias acaba em 2,1 dias.'
+          runbook: https://github.com/MatheusYurirs/solidarytech/blob/develop/docs/sre/README.md#5-alertas-e-resposta
+      - alert: DonationLatencyBurnRateSlow
+        expr: |-
+          donation:slo_latency_slow_ratio:rate6h > 0.3
+          and
+          donation:slo_latency_slow_ratio:rate30m > 0.3
+        for: 15m
+        labels:
+          severity: warning
+          service: donation-service
+          slo: latency
+        annotations:
+          summary: 'donation-service: error budget de latência queimando 6x acima do sustentável'
+          description: 'Janela de 6h: {{ $value | humanizePercentage }} das doações fora do SLO (limite 30%). Neste ritmo o error budget de 30 dias acaba em 5 dias.'
+          runbook: https://github.com/MatheusYurirs/solidarytech/blob/develop/docs/sre/README.md#5-alertas-e-resposta

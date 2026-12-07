@@ -27,7 +27,9 @@ extraScrapeConfigs: |
     static_configs:
       - targets: ["otel-collector.observability.svc.cluster.local:8889"]
 
-# Regras de alerta e Alertmanager entram na Etapa 5 (platform/alerting).
+# Regras de SLO (recording + alertas de burn rate): platform/alerting/slo-rules.yaml (Etapa 5).
+# Alertmanager desligado por enquanto: os alertas aparecem no Prometheus e no dashboard de SLO;
+# o roteamento para o canal de incidentes entra na Etapa 7 (ITSM).
 alertmanager:
   enabled: false
 
