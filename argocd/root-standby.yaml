@@ -1,0 +1,23 @@
+# App-of-apps do cluster de STANDBY (us-west-2, DR opção B). Igual ao root.yaml, mas aponta
+# para argocd/standby (imagens da réplica do ECR em us-west-2).
+# Aplicado pelo scripts/k8s-bootstrap.sh standby (repo solidarytech), chamado no failover.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: solidarytech-root
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/MatheusYurirs/solidarytech-gitops.git
+    targetRevision: develop
+    path: argocd/standby
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

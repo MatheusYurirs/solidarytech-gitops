@@ -1,70 +1,81 @@
-# Checklist — repo `solidarytech-gitops` (só manifestos)
+# Checklist: repo `solidarytech-gitops` (só manifestos)
 
-Este repo contém **apenas** YAML e Helm values. O ArgoCD observa este repo e sincroniza o cluster.
+Este repo contém **apenas** YAML e Helm values. O ArgoCD observa este repo (branch `develop`) e sincroniza o cluster.
 O código, o Terraform e os pipelines estão no repo `solidarytech`.
 
 Estrutura:
 ```
 apps/
-  common/        Namespace e Ingress
-  <serviço>/     Deployment, Service, ConfigMap (+ HPA/PDB, migração do banco)
+  common/          Namespace e Ingress
+  <serviço>/       Deployment, Service, ConfigMap (+ HPA/PDB, migração do banco) + kustomization.yaml
 argocd/
-  root.yaml      app-of-apps (único manifesto aplicado à mão, pelo bootstrap)
-  apps/          uma Application por componente
+  root.yaml        app-of-apps do primário (único manifesto aplicado pelo bootstrap)
+  root-standby.yaml app-of-apps do standby (DR, us-west-2)
+  apps/            uma Application por componente + kustomization.yaml
+  standby/         overlay do DR: mesmas Applications, imagens do ECR de us-west-2
 platform/
-  observability/ Prometheus, Loki, Grafana (Helm values e dashboards)
-  otel-collector/ OTel Collector
-  alerting/      regras de alerta
-  velero/        backup (opcional, DR opção A)
+  observability/   Prometheus, Loki, Grafana (Helm values e dashboards)
+  otel-collector/  OTel Collector (traces → New Relic, spanmetrics → Prometheus, logs → Loki)
+  alerting/        regras de SLO e alertas multi-burn-rate
+.github/workflows/validate.yml   valida os manifestos a cada push
 ```
 
-## ✅ Feito
-- [x] Esqueleto de pastas criado
+Resumo: ✅ Etapas 3, 4, 5 e 8 · 🔲 Etapa 6 (rightsizing com dados do cluster) · 🔲 validar tudo na AWS
 
-**Etapa 3 — Manifestos (validados com `helm lint`/`helm template`; ainda não aplicados em cluster)**
-- [x] `apps/<serviço>/`: Deployment, Service e ConfigMap; o Secret `<serviço>-env` é criado pelo `scripts/k8s-bootstrap.sh` do repo `solidarytech` a partir dos outputs do Terraform (sem senha no Git)
+## ✅ Feito
+
+**Etapa 3: Manifestos e ArgoCD**
+- [x] `apps/<serviço>/`: Deployment, Service e ConfigMap; o Secret `<serviço>-env` é criado pelo `k8s-bootstrap.sh` (sem senha no Git)
   - `requests` e `limits` em todos os containers (inclusive Jobs)
-  - startup/readiness/liveness em `/health`, portas 8081 (ngo), 8082 (donation), 8083 (volunteer)
-  - Pod Security `restricted`: não-root, rootfs read-only, sem capabilities, seccomp
+  - startup/readiness/liveness em `/health`; Pod Security `restricted` (não-root, rootfs read-only, sem capabilities)
   - Labels FinOps (`project`, `cost-center`) no namespace e nos pods
-- [x] Migração do schema (Job `db-migration` como hook do ArgoCD, SQL idempotente) para ngo e donation
+- [x] Migração do schema (Job hook do ArgoCD, SQL idempotente) para ngo e donation
 - [x] `apps/common/`: Namespace e Ingress (`/ngos`, `/donations`, `/volunteers`)
 - [x] `donation-service`: HPA (2 a 6 pods, CPU 70%) e PDB (mínimo 1)
-- [x] `argocd/root.yaml` (app-of-apps) → `argocd/apps/`: ingress-nginx 4.15.1 (NLB com tags FinOps), metrics-server 3.14.0, common e os 3 serviços, com sync automático, prune e selfHeal
+- [x] app-of-apps com 12 Applications (sync automático, prune, selfHeal); ingress-nginx com NLB tagueado
+- [x] Validado no cluster em 02/12: CI atualizou as imagens (commits `deploy(...)`) e o ArgoCD aplicou
 
-**Etapa 4 — Observabilidade**
-- [x] `platform/observability/`: Prometheus, Loki e Grafana (Helm values) e dashboard geral como código
-- [x] `platform/otel-collector/`: OTLP → traces no New Relic, spanmetrics (RED) no Prometheus, logs no Loki
-- [x] Applications do ArgoCD para cada componente
+**Etapa 4: Observabilidade**
+- [x] Prometheus (cAdvisor, kube-state-metrics, node-exporter, OTel), Loki e Grafana via Helm values
+- [x] OTel Collector: traces → New Relic, spanmetrics (RED) → Prometheus, logs → Loki
+- [x] Dashboard Overview no Grafana (tráfego, erros, latência, CPU/memória x request/limit, HPA, logs)
+- [x] Grafana com 512Mi de limit (OOMKilled com 256Mi)
 
-**Etapa 5 — SRE**
-- [x] `platform/alerting/slo-rules.yaml`: recording rules dos SLIs (janelas 5m a 3d) e 4 alertas de burn rate (multi-janela)
-- [x] `platform/observability/manifests/dashboard-slo.yaml`: dashboard exclusivo de SLO e Error Budget do `donation-service`
-- [x] Definições formais (SLI, SLO, SLA e MTTR) em `solidarytech/docs/sre/README.md`
+**Etapa 8: DR (opção B)**
+- [x] `argocd/standby/` + `argocd/root-standby.yaml`: o standby usa as mesmas Applications com as imagens da réplica do ECR em us-west-2 (mesma tag). O failover não depende de us-east-1
+- [x] `kustomization.yaml` em `argocd/apps` e em cada serviço (necessário para o overlay)
+- [x] Testado localmente: `kubectl kustomize argocd/standby` troca só o registry e mantém a tag
+
+**Qualidade: `.github/workflows/validate.yml`**
+- [x] Todo arquivo listado no `kustomization.yaml` (arquivo esquecido = falha)
+- [x] Render (kustomize) do primário e do standby + schema Kubernetes 1.35 (kubeconform)
+- [x] Regra do PDF: falha se algum container não tiver `requests` e `limits`
+- [x] Falha se a conta AWS do overlay do standby for diferente da dos deployments
+
+**Etapa 5: SRE** (branch `feat/sre-slo` mergeado em `develop`)
+- [x] `platform/alerting/slo-rules.yaml`: recording rules e alertas multi-burn-rate (99,5% e 95% ≤ 300 ms), carregado pela Application do Prometheus
+- [x] `platform/observability/manifests/dashboard-slo.yaml`: dashboard de SLO e Error Budget (20 painéis)
 
 ## 🔲 Falta
 
-**Etapa 3 — Validar no cluster (depende do apply)**
-- [ ] Antes da gravação final: merge `develop` → `main` nos dois repos e trocar o `targetRevision` das Applications para `main` (hoje o ArgoCD e o CI usam `develop`)
-- [ ] `bash scripts/k8s-bootstrap.sh primary` (repo solidarytech) e ver as 7 Applications "Synced / Healthy" (print)
-- [ ] Primeiro CI com `ENABLE_DEPLOY=true` troca `ACCOUNT_ID...:bootstrap` pela imagem real (até lá, ImagePullBackOff)
-- [ ] Testar pelo NLB: `curl http://<nlb>/ngos`, `POST /donations`, `GET /volunteers/1`
+**Etapa 5: validar no cluster**
+- [ ] Dashboard de SLO com dados (`scripts/load-test.sh`) e alerta disparando (falha controlada)
 
-**Etapa 5 — SRE: validar no cluster**
-- [ ] Teste de carga no `POST /donations` e print do dashboard de SLO com dados reais
-- [ ] Falha controlada e print do alerta em `pending`/`firing`
+**Etapa 6: FinOps: rightsizing com dados reais** (ferramentas prontas no repo `solidarytech`)
+- [ ] Com o cluster de pé: `load-test.sh` → `rightsizing.py --out .../finops-rightsizing-antes.md`
+- [ ] Ajustar `resources` em `apps/<serviço>/deployment.yaml` (prévia local: volunteer precisa de **mais** memória; donation pode reduzir)
+- [ ] Rodar de novo e salvar o "depois" + print do painel "CPU uso x request" do Grafana
 
-**Etapa 6 — FinOps (PDF p.4)**
-- [ ] Rightsizing: olhar o consumo real de CPU e memória no Prometheus e ajustar `requests` e `limits` de cada serviço
-- [ ] Registrar o antes e depois (print) para o relatório
+**Etapa 8: validar na AWS**
+- [ ] `dr-failover.sh` sincroniza o `root-standby.yaml` e os pods sobem com imagem `...us-west-2...` (print)
 
-**Etapa 8 — DR (PDF p.5), opcional**
-- [ ] `platform/velero/`: Velero com backup agendado para bucket S3 (a opção B, standby no Terraform, já cobre o requisito)
-- [ ] O standby deve usar este mesmo repo: apontar o ArgoCD do cluster de us-west-2 para ele (`k8s-bootstrap.sh standby` já cria os Secrets com os endpoints da região)
-- [ ] As imagens apontam para o ECR de us-east-1: no failover real, trocar o registry para a réplica de us-west-2 (ex.: overlay Kustomize do standby)
+**Opcional**
+- [ ] Alertmanager → canal de incidentes (ajuda a Etapa 7, ITSM)
+- [ ] Velero (DR opção A): não é necessário, a opção B já cobre o requisito
 
 ## Regras
 1. Nada de `kubectl apply` manual: só mudanças via commit neste repo.
 2. Nunca commitar secrets, senhas ou tokens.
-3. Todo pod precisa de `requests` e `limits`.
+3. Todo pod precisa de `requests` e `limits` (o CI bloqueia).
 4. Imagem sempre com tag de commit (nunca `latest`).
+5. Arquivo novo em `argocd/apps/` ou `apps/<serviço>/` precisa entrar no `kustomization.yaml` da pasta (o CI avisa).

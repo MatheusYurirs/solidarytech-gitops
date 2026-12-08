@@ -1,0 +1,40 @@
+# DR opção B (Warm Standby em us-west-2): as MESMAS Applications do primário, com uma única
+# diferença: as imagens vêm da réplica do ECR em us-west-2. Assim o failover não depende da
+# região us-east-1 estar de pé. A tag (SHA do commit) continua a que o CI gravou em apps/<serviço>.
+#
+# Aplicado pelo scripts/k8s-bootstrap.sh standby (repo solidarytech) via argocd/root-standby.yaml.
+# Conta AWS: a mesma do CI e do cluster. Se mudar, troque aqui também; o workflow
+# .github/workflows/validate.yml avisa se a conta daqui for diferente da dos deployments.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../apps
+
+patches:
+  - target:
+      kind: Application
+      name: donation-service
+    patch: |-
+      - op: add
+        path: /spec/source/kustomize
+        value:
+          images:
+            - 777704497301.dkr.ecr.us-east-1.amazonaws.com/solidarytech/donation-service=777704497301.dkr.ecr.us-west-2.amazonaws.com/solidarytech/donation-service
+  - target:
+      kind: Application
+      name: ngo-service
+    patch: |-
+      - op: add
+        path: /spec/source/kustomize
+        value:
+          images:
+            - 777704497301.dkr.ecr.us-east-1.amazonaws.com/solidarytech/ngo-service=777704497301.dkr.ecr.us-west-2.amazonaws.com/solidarytech/ngo-service
+  - target:
+      kind: Application
+      name: volunteer-service
+    patch: |-
+      - op: add
+        path: /spec/source/kustomize
+        value:
+          images:
+            - 777704497301.dkr.ecr.us-east-1.amazonaws.com/solidarytech/volunteer-service=777704497301.dkr.ecr.us-west-2.amazonaws.com/solidarytech/volunteer-service
