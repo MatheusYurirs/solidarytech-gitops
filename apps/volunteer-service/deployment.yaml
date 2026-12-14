@@ -43,7 +43,7 @@ spec:
       containers:
         - name: volunteer-service
           # Tag = SHA do commit. Atualizada pelo CI do repo solidarytech (nunca "latest").
-          image: 777704497301.dkr.ecr.us-east-1.amazonaws.com/solidarytech/volunteer-service:268324154833c51693146ff87d95eeab5d47bbbd
+          image: 777704497301.dkr.ecr.us-east-1.amazonaws.com/solidarytech/volunteer-service:a37a72796fe08afa4ac323ffceba7bb9ac6ed0ad
           ports:
             - name: http
               containerPort: 8083
