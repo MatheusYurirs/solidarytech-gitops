@@ -32,14 +32,13 @@ Resumo: ✅ Etapas 3, 4, 5 e 8 · 🔲 Etapa 6 (rightsizing com dados do cluster
 | 4. Observabilidade | | | Prometheus, Loki, Grafana, OTel Collector, New Relic, dashboard Overview |
 | 5. SRE | SLI/SLO/SLA, alertas, dashboard de SLO, MTTR, falha controlada | | |
 | 6. FinOps | | Forecast, recomendações, `load-test.sh`, `rightsizing.py`, endpoint S3 | |
-| 7. ITSM/AIOps | | | |
+| 7. ITSM/AIOps | Ciclo de vida do incidente, severidades, comunicação, post-mortem e roteiro do AIOps | | |
 | 8. DR | | PCN, `dr-failover.sh`, overlay do standby | |
 
 **Onde cada um parou:**
-- **Matheus:** Etapa 5 concluída no código, incluindo a falha controlada da demo (14/12). Falta a evidência no cluster.
+- **Matheus:** Etapas 5 e 7 concluídas no código e nos documentos, incluindo a falha controlada (14/12). Falta a evidência no cluster e ativar o AIOps no New Relic.
 - **Perla:** Etapas 6 e 8 concluídas no código (08/12). Falta a evidência no cluster.
 - **Andrade:** Etapas 3 e 4 concluídas e validadas no cluster (02/12).
-- **Etapa 7 (ITSM/AIOps):** ainda sem responsável.
 
 ## ✅ Feito
 
