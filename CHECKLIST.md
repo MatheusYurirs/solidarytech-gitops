@@ -22,6 +22,25 @@ platform/
 
 Resumo: ✅ Etapas 3, 4, 5 e 8 · 🔲 Etapa 6 (rightsizing com dados do cluster) · 🔲 validar tudo na AWS
 
+## 👥 Quem fez o quê (atualizado em 14/12, mesma tabela do repo `solidarytech`)
+
+| Etapa | Matheus | Perla | Andrade |
+|---|---|---|---|
+| 1. Fundação local | | Base do código: correções, Dockerfiles, compose, testes, OpenTelemetry | |
+| 2. Terraform | EKS 1.35 e KMS da réplica (PR #1) | Módulos, tags com validação, primary e standby | Primeiro `apply` na AWS (02/12) |
+| 3. CI/CD e GitOps | 3 pipelines DevSecOps (PR #2) | `validate.yml` do repo GitOps | Manifestos, ArgoCD, `up.sh`, `k8s-bootstrap.sh`, `down.sh`, primeiro deploy |
+| 4. Observabilidade | | | Prometheus, Loki, Grafana, OTel Collector, New Relic, dashboard Overview |
+| 5. SRE | SLI/SLO/SLA, alertas, dashboard de SLO, MTTR, falha controlada | | |
+| 6. FinOps | | Forecast, recomendações, `load-test.sh`, `rightsizing.py`, endpoint S3 | |
+| 7. ITSM/AIOps | | | |
+| 8. DR | | PCN, `dr-failover.sh`, overlay do standby | |
+
+**Onde cada um parou:**
+- **Matheus:** Etapa 5 concluída no código, incluindo a falha controlada da demo (14/12). Falta a evidência no cluster.
+- **Perla:** Etapas 6 e 8 concluídas no código (08/12). Falta a evidência no cluster.
+- **Andrade:** Etapas 3 e 4 concluídas e validadas no cluster (02/12).
+- **Etapa 7 (ITSM/AIOps):** ainda sem responsável.
+
 ## ✅ Feito
 
 **Etapa 3: Manifestos e ArgoCD**
@@ -59,7 +78,9 @@ Resumo: ✅ Etapas 3, 4, 5 e 8 · 🔲 Etapa 6 (rightsizing com dados do cluster
 ## 🔲 Falta
 
 **Etapa 5: validar no cluster**
-- [ ] Dashboard de SLO com dados (`scripts/load-test.sh`) e alerta disparando (falha controlada)
+- [ ] Dashboard de SLO com dados (`scripts/load-test.sh`)
+- [x] Variável `FAULT_ERROR_PERCENT` no Deployment do `donation-service` (`"0"` = desligada)
+- [ ] Alerta de burn rate disparando com a falha controlada (roteiro: `solidarytech/docs/sre/README.md`, seção 9)
 
 **Etapa 6: FinOps: rightsizing com dados reais** (ferramentas prontas no repo `solidarytech`)
 - [ ] Com o cluster de pé: `load-test.sh` → `rightsizing.py --out .../finops-rightsizing-antes.md`
@@ -68,6 +89,10 @@ Resumo: ✅ Etapas 3, 4, 5 e 8 · 🔲 Etapa 6 (rightsizing com dados do cluster
 
 **Etapa 8: validar na AWS**
 - [ ] `dr-failover.sh` sincroniza o `root-standby.yaml` e os pods sobem com imagem `...us-west-2...` (print)
+
+**Antes da entrega**
+- [ ] Merge `develop` → `main` e trocar o `targetRevision` das Applications (`argocd/root.yaml`, `argocd/root-standby.yaml` e `argocd/apps/*`) para `main`
+- [ ] Apagar o branch `feat/sre-slo` (já mergeado): o grupo trabalha só na `develop`
 
 **Opcional**
 - [ ] Alertmanager → canal de incidentes (ajuda a Etapa 7, ITSM)
