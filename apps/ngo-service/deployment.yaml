@@ -53,13 +53,14 @@ spec:
             - secretRef:
                 name: ngo-service-env
           # Valores iniciais; o ajuste fino (rightsizing) é feito na Etapa 6 com dados do Prometheus.
+          # Rightsizing (Etapa 6): valores do scripts/rightsizing.py com 10 min de carga (13 req/s). Evidência: solidarytech/docs/evidencias/finops-rightsizing-*.md
           resources:
             requests:
-              cpu: 50m
-              memory: 128Mi
+              cpu: 25m
+              memory: 112Mi
             limits:
-              cpu: 250m
-              memory: 256Mi
+              cpu: 200m
+              memory: 176Mi
           startupProbe:
             httpGet:
               path: /health

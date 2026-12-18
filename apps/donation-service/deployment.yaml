@@ -60,13 +60,14 @@ spec:
             - name: FAULT_ERROR_PERCENT
               value: "0"
           # Valores iniciais; o ajuste fino (rightsizing) é feito na Etapa 6 com dados do Prometheus.
+          # Rightsizing (Etapa 6): valores do scripts/rightsizing.py com 10 min de carga (13 req/s). Evidência: solidarytech/docs/evidencias/finops-rightsizing-*.md
           resources:
             requests:
-              cpu: 50m
-              memory: 64Mi
+              cpu: 25m
+              memory: 32Mi
             limits:
-              cpu: 300m
-              memory: 128Mi
+              cpu: 200m
+              memory: 64Mi
           startupProbe:
             httpGet:
               path: /health
