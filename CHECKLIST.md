@@ -77,14 +77,14 @@ Resumo: ✅ Etapas 3, 4, 5 e 8 · 🔲 Etapa 6 (rightsizing com dados do cluster
 ## 🔲 Falta
 
 **Etapa 5: validar no cluster**
-- [ ] Dashboard de SLO com dados (`scripts/load-test.sh`)
+- [x] Dashboard de SLO com dados (`scripts/load-test.sh`)
 - [x] Variável `FAULT_ERROR_PERCENT` no Deployment do `donation-service` (`"0"` = desligada)
-- [ ] Alerta de burn rate disparando com a falha controlada (roteiro: `solidarytech/docs/sre/README.md`, seção 9)
+- [x] Alerta de burn rate disparando com a falha controlada (roteiro: `solidarytech/docs/sre/README.md`, seção 9) (testado: `solidarytech/docs/evidencias/falha-controlada-slo.md`)
 
 **Etapa 6: FinOps: rightsizing com dados reais** (ferramentas prontas no repo `solidarytech`)
-- [ ] Com o cluster de pé: `load-test.sh` → `rightsizing.py --out .../finops-rightsizing-antes.md`
-- [ ] Ajustar `resources` em `apps/<serviço>/deployment.yaml` (prévia local: volunteer precisa de **mais** memória; donation pode reduzir)
-- [ ] Rodar de novo e salvar o "depois" + print do painel "CPU uso x request" do Grafana
+- [x] Com o cluster de pé: `load-test.sh` → `rightsizing.py --out .../finops-rightsizing-antes.md`
+- [x] Ajustar `resources` em `apps/<serviço>/deployment.yaml` (prévia local: volunteer precisa de **mais** memória; donation pode reduzir)
+- [x] Rodar de novo e salvar o "depois" + print do painel "CPU uso x request" do Grafana (relatório "depois" salvo; falta só o print do Grafana)
 
 **Etapa 8: validar na AWS**
 - [ ] `dr-failover.sh` sincroniza o `root-standby.yaml` e os pods sobem com imagem `...us-west-2...` (print)
