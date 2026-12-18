@@ -12,7 +12,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/MatheusYurirs/solidarytech-gitops.git
-    targetRevision: develop
+    targetRevision: main
     path: platform/observability/manifests
   destination:
     server: https://kubernetes.default.svc

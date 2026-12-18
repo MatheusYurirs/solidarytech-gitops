@@ -90,7 +90,7 @@ Resumo: ✅ Etapas 3, 4, 5 e 8 · 🔲 Etapa 6 (rightsizing com dados do cluster
 - [ ] `dr-failover.sh` sincroniza o `root-standby.yaml` e os pods sobem com imagem `...us-west-2...` (print)
 
 **Antes da entrega**
-- [ ] Merge `develop` → `main` e trocar o `targetRevision` das Applications (`argocd/root.yaml`, `argocd/root-standby.yaml` e `argocd/apps/*`) para `main`
+- [x] Merge `develop` → `main` e trocar o `targetRevision` das Applications (`argocd/root.yaml`, `argocd/root-standby.yaml` e `argocd/apps/*`) para `main`
 - [ ] Apagar o branch `feat/sre-slo` (já mergeado): o grupo trabalha só na `develop`
 
 **Opcional**

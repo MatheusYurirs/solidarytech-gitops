@@ -125,7 +125,7 @@ serverFiles:
         annotations:
           summary: 'donation-service: error budget de disponibilidade queimando 14,4x acima do sustentável'
           description: 'Janela de 1h: {{ $value | humanizePercentage }} das doações fora do SLO (limite 7,2%). Neste ritmo o error budget de 30 dias acaba em 2,1 dias.'
-          runbook: https://github.com/MatheusYurirs/solidarytech/blob/develop/docs/sre/README.md#5-alertas-e-resposta
+          runbook: https://github.com/MatheusYurirs/solidarytech/blob/main/docs/sre/README.md#5-alertas-e-resposta
       - alert: DonationAvailabilityBurnRateSlow
         expr: |-
           donation:slo_error_ratio:rate6h > 0.03
@@ -139,7 +139,7 @@ serverFiles:
         annotations:
           summary: 'donation-service: error budget de disponibilidade queimando 6x acima do sustentável'
           description: 'Janela de 6h: {{ $value | humanizePercentage }} das doações fora do SLO (limite 3%). Neste ritmo o error budget de 30 dias acaba em 5 dias.'
-          runbook: https://github.com/MatheusYurirs/solidarytech/blob/develop/docs/sre/README.md#5-alertas-e-resposta
+          runbook: https://github.com/MatheusYurirs/solidarytech/blob/main/docs/sre/README.md#5-alertas-e-resposta
       - alert: DonationLatencyBurnRateFast
         expr: |-
           donation:slo_latency_slow_ratio:rate1h > 0.72
@@ -153,7 +153,7 @@ serverFiles:
         annotations:
           summary: 'donation-service: error budget de latência queimando 14,4x acima do sustentável'
           description: 'Janela de 1h: {{ $value | humanizePercentage }} das doações fora do SLO (limite 72%). Neste ritmo o error budget de 30 dias acaba em 2,1 dias.'
-          runbook: https://github.com/MatheusYurirs/solidarytech/blob/develop/docs/sre/README.md#5-alertas-e-resposta
+          runbook: https://github.com/MatheusYurirs/solidarytech/blob/main/docs/sre/README.md#5-alertas-e-resposta
       - alert: DonationLatencyBurnRateSlow
         expr: |-
           donation:slo_latency_slow_ratio:rate6h > 0.3
@@ -167,4 +167,4 @@ serverFiles:
         annotations:
           summary: 'donation-service: error budget de latência queimando 6x acima do sustentável'
           description: 'Janela de 6h: {{ $value | humanizePercentage }} das doações fora do SLO (limite 30%). Neste ritmo o error budget de 30 dias acaba em 5 dias.'
-          runbook: https://github.com/MatheusYurirs/solidarytech/blob/develop/docs/sre/README.md#5-alertas-e-resposta
+          runbook: https://github.com/MatheusYurirs/solidarytech/blob/main/docs/sre/README.md#5-alertas-e-resposta
