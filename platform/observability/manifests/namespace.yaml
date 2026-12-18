@@ -1,0 +1,11 @@
+# Namespace da stack de observabilidade. Não usa Pod Security "restricted" porque o
+# node-exporter e o coletor de logs precisam ler o host (/proc, /var/log/pods).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: observability
+  labels:
+    project: solidarytech
+    environment: production
+    cost-center: ngo-core
+    pod-security.kubernetes.io/enforce: privileged

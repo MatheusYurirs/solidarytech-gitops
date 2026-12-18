@@ -1,0 +1,69 @@
+# Validação dos manifestos antes de o ArgoCD aplicar (shift-left no GitOps).
+# Roda em todo push/PR, inclusive nos commits de deploy do CI do repo solidarytech.
+name: Validar manifestos
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Instalar kubeconform
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz | tar xz
+          sudo mv kubeconform /usr/local/bin/
+
+      - name: Toda Application/manifesto está listado no kustomization.yaml
+        run: |
+          rc=0
+          for dir in argocd/apps apps/*/; do
+            dir="${dir%/}"
+            [ -f "$dir/kustomization.yaml" ] || continue
+            for f in "$dir"/*.yaml; do
+              name="$(basename "$f")"
+              [ "$name" = kustomization.yaml ] && continue
+              grep -q -- "- $name\$" "$dir/kustomization.yaml" || { echo "::error file=$dir/kustomization.yaml::$name não está listado (não seria aplicado)"; rc=1; }
+            done
+          done
+          exit $rc
+
+      - name: Renderizar (kustomize) primário e standby
+        run: |
+          mkdir -p out
+          kubectl kustomize argocd/apps    > out/argocd-primary.yaml
+          kubectl kustomize argocd/standby > out/argocd-standby.yaml
+          for d in apps/*/; do
+            [ -f "$d/kustomization.yaml" ] && kubectl kustomize "$d" > "out/$(basename "$d").yaml"
+          done
+
+      - name: Schema Kubernetes (kubeconform)
+        # apps/common não tem kustomization (a Application aplica o diretório direto).
+        run: kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.35.0 out/ apps/common/
+
+      - name: FinOps - requests e limits em todos os containers
+        run: |
+          rc=0
+          for f in apps/*/*.yaml; do
+            missing="$(yq ea '
+              select(.kind == "Deployment" or .kind == "Job" or .kind == "StatefulSet" or .kind == "DaemonSet")
+              | (.spec.template.spec.containers // .spec.jobTemplate.spec.template.spec.containers)[]
+              | select(.resources.requests.cpu == null or .resources.requests.memory == null or .resources.limits.cpu == null or .resources.limits.memory == null)
+              | .name' "$f")"
+            [ -z "$missing" ] || { echo "::error file=$f::container(s) sem requests/limits: $missing"; rc=1; }
+          done
+          exit $rc
+
+      - name: DR - conta do overlay standby igual à dos deployments
+        run: |
+          deploy_acct="$(grep -ho '[0-9]\{12\}\.dkr\.ecr' apps/*/deployment.yaml | sort -u)"
+          standby_acct="$(grep -o '[0-9]\{12\}\.dkr\.ecr' argocd/standby/kustomization.yaml | sort -u)"
+          echo "deployments: $deploy_acct | standby: $standby_acct"
+          [ "$deploy_acct" = "$standby_acct" ] || { echo "::error file=argocd/standby/kustomization.yaml::conta AWS diferente da dos deployments: atualize o overlay"; exit 1; }

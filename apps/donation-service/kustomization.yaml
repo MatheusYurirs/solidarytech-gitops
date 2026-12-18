@@ -1,0 +1,11 @@
+# Lista explícita dos manifestos do serviço. Permite que o overlay do standby (argocd/standby)
+# troque o registry das imagens para a réplica do ECR em us-west-2 (DR).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - configmap.yaml
+  - db-migration.yaml
+  - deployment.yaml
+  - hpa.yaml
+  - pdb.yaml
+  - service.yaml

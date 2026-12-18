@@ -1,0 +1,17 @@
+# Todas as Applications filhas do app-of-apps. Arquivo novo em argocd/apps/ precisa entrar aqui
+# (o workflow .github/workflows/validate.yml falha se algum ficar de fora).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - donation-service.yaml
+  - grafana.yaml
+  - ingress-nginx.yaml
+  - loki.yaml
+  - metrics-server.yaml
+  - ngo-service.yaml
+  - observability-config.yaml
+  - otel-collector.yaml
+  - otel-logs.yaml
+  - prometheus.yaml
+  - solidarytech-common.yaml
+  - volunteer-service.yaml

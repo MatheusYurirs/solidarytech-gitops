@@ -1,0 +1,14 @@
+# Garante pelo menos 1 pod de doações durante drain/upgrade de nós.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: donation-service
+  namespace: solidarytech
+  labels:
+    app.kubernetes.io/name: donation-service
+    app.kubernetes.io/part-of: solidarytech
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: donation-service

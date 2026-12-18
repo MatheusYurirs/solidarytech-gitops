@@ -1,0 +1,19 @@
+# Configuração não sensível e igual em qualquer região.
+# Valores por ambiente (DATABASE_URL, fila, tabela, região) vêm do Secret volunteer-service-env,
+# criado pelo script scripts/k8s-bootstrap.sh do repo solidarytech (nunca no Git).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: volunteer-service-config
+  namespace: solidarytech
+  labels:
+    app.kubernetes.io/name: volunteer-service
+    app.kubernetes.io/part-of: solidarytech
+data:
+  PORT: "8083"
+  OTEL_SERVICE_NAME: volunteer-service
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability.svc.cluster.local:4318
+  OTEL_RESOURCE_ATTRIBUTES: service.namespace=solidarytech,deployment.environment=production
+  # Atributos HTTP no padrão estável (http.response.status_code), igual ao serviço em Go,
+  # para as Golden Metrics/SLOs usarem o mesmo label nos 3 serviços.
+  OTEL_SEMCONV_STABILITY_OPT_IN: http
