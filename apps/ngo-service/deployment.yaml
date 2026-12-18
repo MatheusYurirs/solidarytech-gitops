@@ -43,7 +43,7 @@ spec:
       containers:
         - name: ngo-service
           # Tag = SHA do commit. Atualizada pelo CI do repo solidarytech (nunca "latest").
-          image: 777704497301.dkr.ecr.us-east-1.amazonaws.com/solidarytech/ngo-service:a37a72796fe08afa4ac323ffceba7bb9ac6ed0ad
+          image: 630334694093.dkr.ecr.us-east-1.amazonaws.com/solidarytech/ngo-service:0542f2e1bf465faacad77b05cea1986856d2f241
           ports:
             - name: http
               containerPort: 8081

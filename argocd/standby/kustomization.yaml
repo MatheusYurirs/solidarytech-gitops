@@ -28,7 +28,7 @@ patches:
         path: /spec/source/kustomize
         value:
           images:
-            - 777704497301.dkr.ecr.us-east-1.amazonaws.com/solidarytech/ngo-service=777704497301.dkr.ecr.us-west-2.amazonaws.com/solidarytech/ngo-service
+            - 630334694093.dkr.ecr.us-east-1.amazonaws.com/solidarytech/ngo-service=630334694093.dkr.ecr.us-west-2.amazonaws.com/solidarytech/ngo-service
   - target:
       kind: Application
       name: volunteer-service
